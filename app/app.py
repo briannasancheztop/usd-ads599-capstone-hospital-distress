@@ -90,12 +90,19 @@ c1, c2, c3, c4 = st.columns(4)
 c1.metric("Risk percentile", f"{h['risk_percentile']:.0%}")
 c2.metric("Risk tier", risk_tier(h["risk_percentile"]))
 c3.metric("Total margin (FY2022)", f"{h['total_margin']:.1%}")
-c4.metric("Days cash on hand", f"{h['days_cash_on_hand']:.0f}")
+c4.metric("Days cash on hand (cash only)", f"{h['days_cash_on_hand']:.0f}")
 st.caption(
     "Risk percentile ranks this hospital against all 4,536 scored hospitals. "
     "It is a ranking, not a probability."
 )
 
+_info = inputs.loc[inputs[CCN] == ccn].iloc[0]
+if _info["partial_year"] == 1:
+    st.warning(
+        f"This hospital's FY2022 report covers only {int(_info['period_days'])} days, not a full year. "
+        "Revenue and size figures may look smaller than a normal year."
+    )
+    
 summary_box = st.container()  # the AI summary is filled in at the bottom of the script
 
 # ---------- Plain-language names for model features ----------
@@ -183,7 +190,7 @@ chart = alt.Chart(drivers).mark_bar().encode(
 ).properties(height=40 * len(drivers) + 40)
 
 left, right = st.columns([3, 2])
-left.altair_chart(chart, use_container_width=True)
+left.altair_chart(chart, width="stretch")
 with right:
     st.markdown("**Raising risk**")
     for f, v in up.items():
@@ -235,7 +242,7 @@ peers = peers_all[
 
 compare_cols = ["risk_percentile", "total_margin", "operating_margin", "days_cash_on_hand",
                 "current_ratio", "debt_ratio", "occupancy"]
-compare_names = ["Risk percentile", "Total margin", "Operating margin", "Days cash on hand",
+compare_names = ["Risk percentile", "Total margin", "Operating margin", "Days cash on hand (cash only)",
                  "Current ratio", "Debt ratio", "Occupancy rate"]
 
 
@@ -259,7 +266,7 @@ st.write(
     f"{LOCATION_LABELS.get(me['rural_urban'], 'unknown location').lower()}, "
     f"in the {me['size_band']} by revenue."
 )
-st.dataframe(peer_table, hide_index=True, use_container_width=True)
+st.dataframe(peer_table, hide_index=True,width="stretch")
 
 # ---------- What-if simulator ----------
 st.subheader("What if this hospital's finances changed?")
@@ -372,7 +379,7 @@ if lever_rows:
     levers = pd.DataFrame(lever_rows).sort_values("Effect")
     levers["New risk percentile"] = levers["New risk percentile"].map("{:.0%}".format)
     levers["Effect"] = levers["Effect"].map(lambda x: "No clear effect" if abs(x) < 0.02 else f"{x * 100:+.0f} pts")
-    st.dataframe(levers, hide_index=True, use_container_width=True)
+    st.dataframe(levers, hide_index=True, width="stretch")
 
 st.caption(
     "Each change is tested on its own with everything else held at FY2022 values. "
@@ -535,9 +542,9 @@ def build_pdf(summary_text):
 
     heading("What drives the risk")
     for f in up.index[:3]:
-        line(f"Raises risk:  {feature_label(f)} ({feature_value(f, row_in)})")
+        line(f"Raises risk:  {feature_label(f)}: {feature_value(f, row_in)}")
     for f in down.index[:2]:
-        line(f"Lowers risk:  {feature_label(f)} ({feature_value(f, row_in)})")
+        line(f"Lowers risk:  {feature_label(f)}: {feature_value(f, row_in)}")
 
     heading("Compared with similar hospitals")
     line(f"Peers: {len(peers):,} {TYPE_LABELS.get(me['ccn_facility_type'], '').lower()} hospitals, "
