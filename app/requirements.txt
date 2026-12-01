@@ -1,0 +1,9 @@
+streamlit==1.51.0
+pandas==2.3.3
+numpy==2.5.5
+scikit-learn==1.4.2
+xgboost==3.0.5
+joblib==1.6.0
+openai>=1.0
+fpdf2>=2.7
+matplotlib==3.10.1
